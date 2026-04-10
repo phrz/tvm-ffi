@@ -118,12 +118,12 @@ inline Function MakeInit(int32_t type_index) {
   std::stable_partition(info->pos_indices.begin(), info->pos_indices.end(),
                         [&](size_t idx) { return !info->all_fields[idx].has_default; });
 
-  // Eagerly resolve the KWARGS sentinel via global function registry.
-  ObjectRef kwargs_sentinel =
-      Function::GetGlobalRequired("ffi.GetKwargsObject")().cast<ObjectRef>();
-
   return Function::FromPacked(
-      [info, kwargs_sentinel, type_info](PackedArgs args, Any* rv) {
+      [info, type_info](PackedArgs args, Any* rv) {
+        // Resolve the KWARGS sentinel lazily so reflected type registration
+        // does not depend on global-function registration order at startup.
+        static ObjectRef kwargs_sentinel =
+            Function::GetGlobalRequired("ffi.GetKwargsObject")().cast<ObjectRef>();
         // ---- 1. Create object via CreateEmptyObject --------------------------
         ObjectPtr<Object> obj_ptr = CreateEmptyObject(type_info);
 
